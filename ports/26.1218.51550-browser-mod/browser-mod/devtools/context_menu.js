@@ -16,6 +16,7 @@ exports.buildDeveloperSubmenu = buildDeveloperSubmenu;
 exports.contributeContextMenu = contributeContextMenu;
 const engine_toggle_1 = require("../ui/engine_toggle");
 const kahin_process_1 = require("../engine/kahin_process");
+const shortcuts_1 = require("./shortcuts");
 /**
  * Constructs the "Geliştirici Seçenekleri" submenu MenuItemConstructorOptions.
  *
@@ -183,23 +184,7 @@ function buildDeveloperSubmenu(webContents, params = { x: 0, y: 0 }, platform = 
             label: 'Sayfa Kaynağını Görüntüle (View Page Source)',
             accelerator: isMac ? 'Cmd+Option+U' : 'Ctrl+U',
             click: () => {
-                if (engine_toggle_1.browserEngineManager.getActiveEngine() === 'kahin') {
-                    kahin_process_1.kahinProcessManager.bringWindowToFront();
-                    return;
-                }
-                if (!webContents || (typeof webContents.isDestroyed === 'function' && webContents.isDestroyed())) {
-                    return;
-                }
-                const currentUrl = typeof webContents.getURL === 'function' ? webContents.getURL() : '';
-                if (currentUrl && currentUrl !== 'about:blank') {
-                    const viewSourceUrl = `view-source:${currentUrl}`;
-                    if (typeof webContents.emit === 'function') {
-                        webContents.emit('open-view-source', viewSourceUrl);
-                    }
-                    if (typeof webContents.openNewTab === 'function') {
-                        webContents.openNewTab(viewSourceUrl);
-                    }
-                }
+                (0, shortcuts_1.openViewSource)(webContents);
             }
         },
         {
