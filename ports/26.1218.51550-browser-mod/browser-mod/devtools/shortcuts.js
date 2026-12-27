@@ -84,9 +84,27 @@ function handleDevToolsShortcut(webContents, input, platform = typeof process !=
     return false;
 }
 
+const viewSourceWindows = new Map();
+function bringWindowToFront(win) {
+    if (!win || (typeof win.isDestroyed === 'function' && win.isDestroyed())) {
+        return;
+    }
+    try { if (typeof win.isMinimized === 'function' && win.isMinimized()) win.restore(); } catch { }
+    try { if (typeof win.show === 'function') win.show(); } catch { }
+    try { if (typeof win.moveTop === 'function') win.moveTop(); } catch { }
+    try {
+        if (typeof win.setAlwaysOnTop === 'function') {
+            win.setAlwaysOnTop(true);
+            setTimeout(() => {
+                try { if (!win.isDestroyed()) win.setAlwaysOnTop(false); } catch { }
+            }, 180);
+        }
+    } catch { }
+    try { if (typeof win.focus === 'function') win.focus(); } catch { }
+}
 /**
- * Opens page source in a dedicated Electron BrowserWindow using view-source:<url>,
- * sharing the tab's session and falling back to escaped DOM outerHTML if view-source fails.
+ * Opens page source in a dedicated foreground Electron BrowserWindow using view-source:<url>,
+ * reusing an existing window for the same URL and falling back to escaped DOM outerHTML if needed.
  */
 function openViewSource(webContents) {
     if (engine_toggle_1.browserEngineManager.getActiveEngine() === 'kahin') {
@@ -105,6 +123,11 @@ function openViewSource(webContents) {
     if (typeof webContents.emit === 'function') {
         try { webContents.emit('open-view-source', viewSourceUrl); } catch { }
     }
+    const existing = viewSourceWindows.get(targetUrl);
+    if (existing && (typeof existing.isDestroyed !== 'function' || !existing.isDestroyed())) {
+        bringWindowToFront(existing);
+        return true;
+    }
     let electron;
     try { electron = require('electron'); } catch { return false; }
     const BrowserWindow = electron && electron.BrowserWindow;
@@ -115,6 +138,9 @@ function openViewSource(webContents) {
         width: 1120,
         height: 780,
         title: `Kaynak: ${targetUrl}`,
+        show: true,
+        focusable: true,
+        skipTaskbar: false,
         autoHideMenuBar: true,
         backgroundColor: '#1e1e1e',
         webPreferences: {
@@ -127,6 +153,16 @@ function openViewSource(webContents) {
         winOpts.webPreferences.session = webContents.session;
     }
     const win = new BrowserWindow(winOpts);
+    viewSourceWindows.set(targetUrl, win);
+    if (typeof win.once === 'function') {
+        win.once('closed', () => {
+            if (viewSourceWindows.get(targetUrl) === win) {
+                viewSourceWindows.delete(targetUrl);
+            }
+        });
+        win.once('ready-to-show', () => bringWindowToFront(win));
+    }
+    bringWindowToFront(win);
     const loadDomFallback = async () => {
         if (win.isDestroyed() || (typeof webContents.isDestroyed === 'function' && webContents.isDestroyed())) {
             return;
@@ -145,11 +181,14 @@ function openViewSource(webContents) {
             fs.writeFileSync(tmpPath, page, 'utf8');
             win.once('closed', () => { try { fs.unlinkSync(tmpPath); } catch { } });
             await win.loadFile(tmpPath);
+            bringWindowToFront(win);
         } catch (err) {
             console.error('[CodexBrowserMod] view-source fallback error:', err);
         }
     };
-    win.loadURL(viewSourceUrl).catch((err) => {
+    win.loadURL(viewSourceUrl).then(() => {
+        bringWindowToFront(win);
+    }).catch((err) => {
         console.error('[CodexBrowserMod] view-source loadURL failed, using DOM fallback:', err);
         loadDomFallback();
     });
