@@ -118,12 +118,6 @@ def main():
     )
     etxt = must_replace(
         etxt,
-        'if(null!=tA.Lj(a.partition)||ecO(a)||ech(a)||eun(a))return;',
-        'if(null!=tA.Lj(a.partition)||ecO(a)||ech(a)||eun(a)||"persist:hidra-bitwarden"===a.partition)return;',
-        'allowBitwardenWebviewPartition'
-    )
-    etxt = must_replace(
-        etxt,
         'eu=(n,i)=>{if("mouseDown"!==i.type)return;',
         'eu=(n,i)=>{if(globalThis.__codexBrowserMod&&typeof globalThis.__codexBrowserMod.onBeforeMouseEvent==="function"){try{globalThis.__codexBrowserMod.onBeforeMouseEvent(n,_cbmWc||n?.sender||i||null);}catch(_e){console.error("[CodexBrowserMod] onBeforeMouseEvent error:",_e);}}if("mouseDown"!==i.type)return;',
         'onBeforeMouseEvent'
