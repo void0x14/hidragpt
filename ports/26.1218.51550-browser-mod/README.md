@@ -8,6 +8,10 @@ Ports the earlier `26.928.20755` `browser-mod` patch onto ChatGPT Desktop `26.12
 - Updated `streamCursorTrajectory` (`browser-mod/interaction/index.js`) to pass `tabId` and `turnId` expected by `26.1218.51550`'s `setBrowserUseCursor`.
 - Preserved all 7 `unpacked` native modules in `app.asar.unpacked` and recomputed SHA256 ASAR integrity blocks.
 - Bundled `codex` upgraded from `0.180.0-alpha.5.1` to stable `0.180.0` (exposes `gpt-6.3-astra`, `gpt-6.2-astra`, `gpt-6.2-sol`).
+- Added `browser-mod/diag/index.js` + `dot-diag/dot_diagd.zig` (`dot-diagd.service`):
+  - Fixed-arena Zig ring daemon (`0` heap/libc, `MemoryMax=4M`, Unix socket `~/.local/state/chatgpt-diag.sock`, proxy `127.0.0.1:18443`).
+  - Renderer `fetch`/`XHR`/`PerformanceObserver` error forwarding + main-process `electron.net.fetch` hook (`chatgpt-diag-ui.sock`).
+  - Uses local authenticated `gh api graphql` as primary source (with fallback to `origNetFetch`) for `/wham/github/operations/{gh-pr-search,searches,review-metadata,summaries}` to bypass remote `403`/`404`/`408` and stale PR caches.
 
 ## Usage
 ```sh

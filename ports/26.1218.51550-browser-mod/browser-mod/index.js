@@ -66,6 +66,7 @@ function initBrowserMod(context = {}) {
         registerDefaultPlugins();
     }
     (0, hooks_1.initBrowserMod)(context);
+    try { require("./diag/index.js").initDiag(context); } catch (e) { console.error("[DotDiag] init error:", e); }
 }
 // Automatically register default plugins on module execution / load
 registerDefaultPlugins();
